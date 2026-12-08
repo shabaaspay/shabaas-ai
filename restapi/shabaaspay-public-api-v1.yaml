@@ -1272,6 +1272,20 @@ paths:
         | MOV_INVALID_BANK_ACCOUNT | 400 | Bank account does not belong to current institution | Correct payer account details and retry. |
         | MOV_INVALID_BSB | 400 | Invalid BSB number | Provide valid 6-digit BSB and retry. |
         | MOV_REQUEST_TIMEOUT | 408 | Request timed out | Retry after a short delay. |
+        | invalid_idempotency_key | 400 | `Idempotency-Key` has the wrong shape | Use 16 to 128 characters: letters, numbers, `.`, `_`, `:`, or `-`. |
+        | idempotency_conflict | 409 | This key was already used for a different request body | Repeat the original body, or send a new key for a new direct debit. |
+        | — | 202 | Payment result is not known yet | Reuse the same `Idempotency-Key` and body. Do not create a new direct debit. |
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: '^[A-Za-z0-9._:-]{16,128}$'
+          description: |
+            Persist this value and reuse it with the same body. The same key returns the original direct debit.
+          example: direct-debit-invoice-4201-v1
       requestBody:
         required: true
         content:
@@ -1284,9 +1298,21 @@ paths:
                   $ref: '#/components/schemas/DirectDebitInitiationRequest'
                 destination:
                   $ref: '#/components/schemas/DestinationAccount'
+            examples:
+              with_idempotency:
+                summary: Key and direct debit body
+                value:
+                  direct_debit:
+                    name: Jon Doe
+                    phone_number: "6141000000"
+                    bsb: "484799"
+                    account_number: "079425071"
+                    amount: "100.00"
+                    notes: Testing
+                    consent_received: "true"
       responses:
         '200':
-          description: Direct debit initiation created successfully.
+          description: Direct debit initiation created successfully. The same `Idempotency-Key` and body return this result again.
           content:
             application/json:
               schema:
@@ -1302,6 +1328,43 @@ paths:
                       status: acsc
                       transfer: null
                       created_at: "2026-04-28T14:00:00.000Z"
+        '202':
+          description: |
+            `Retry-After` is 5 seconds. Repeat the same key and body. Do not create a new direct debit.
+          headers:
+            Retry-After:
+              schema:
+                type: string
+              description: Seconds to wait before repeating the same request.
+              example: "5"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessPaymentInitiationResponse'
+              examples:
+                pending:
+                  summary: Original operation is still pending
+                  value:
+                    message: Payment outcome pending; do not create a new payment
+                    data:
+                      payment_initiation_id: "DD12345PI1714316400"
+                      amount: "100.00"
+                      currency: AUD
+                      settled: false
+                      status: initiated
+                      operation_id: op_2f1c0c4e-7b2a-4d3e-9a11-6c5b2a1d0e44
+                      state_version: 1
+                      created_at: "2026-04-28T14:00:00.000Z"
+        '409':
+          description: This `Idempotency-Key` was already used for a different direct debit body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                idempotency_conflict:
+                  value:
+                    error_code: idempotency_conflict
         '422':
           description: Validation or business-rule error during direct debit initiation.
           content:
