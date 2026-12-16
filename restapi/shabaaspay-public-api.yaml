@@ -347,6 +347,15 @@
                           "split_percentage_fee": 20
                         }
                       }
+                    },
+                    "recover_failed_payout": {
+                      "summary": "Retry a failed destination payout",
+                      "value": {
+                        "payment_initiation": {
+                          "payment_initiation_id": "PYIDN01184126905",
+                          "recover": true
+                        }
+                      }
                     }
                   }
                 }
@@ -371,6 +380,19 @@
                             "status": "accp",
                             "transfer": null,
                             "split_percentage_fee": 20,
+                            "created_at": "2026-04-28T13:45:00.000Z"
+                          }
+                        }
+                      },
+                      "recovered": {
+                        "summary": "Failed destination payout replaced with a new settlement id",
+                        "value": {
+                          "message": "Success",
+                          "data": {
+                            "payment_initiation_id": "PYIDN01184126905",
+                            "settled": true,
+                            "status": "acsc",
+                            "transfer": "transferred",
                             "created_at": "2026-04-28T13:45:00.000Z"
                           }
                         }
@@ -405,6 +427,24 @@
                   "application/json": {
                     "schema": {
                       "$ref": "#/components/schemas/bookkeeperinitiatepayment__ErrorResponse"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Settlement conflict (already settled, in progress, outcome unknown, or no recovery pending).",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/bookkeeperinitiatepayment__ErrorResponse"
+                    },
+                    "examples": {
+                      "no_recovery_pending": {
+                        "summary": "recover true on a payment that has not failed",
+                        "value": {
+                          "message": "No recovery is pending for this payment"
+                        }
+                      }
                     }
                   }
                 }
@@ -2501,6 +2541,30 @@
                 ],
                 "description": "Optional retain percentage (e.g. `20` or `\"20%\"`).\nMust be greater than 0 and less than 100 when provided.\nFor `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.\n",
                 "example": 20
+              }
+            }
+          },
+          {
+            "title": "payment_initiation_id",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "payment_initiation_id",
+              "recover"
+            ],
+            "properties": {
+              "payment_initiation_id": {
+                "type": "string",
+                "description": "Payment id of the received PayID payment whose destination payout failed.\nThis is the `PYID...` receipt, not the PayID address and not the failed `SETTLEMENT...` id.\n",
+                "example": "PYIDN01184126905"
+              },
+              "recover": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "Must be true. Reuses the saved split and destination and creates a new settlement id\nonly after the provider confirms the failed settlement did not send the money.\n",
+                "example": true
               }
             }
           }
