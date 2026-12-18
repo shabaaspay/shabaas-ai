@@ -299,16 +299,6 @@
         "x-documentation-slug": "createpaymentinitiation",
         "x-operation-variants": [
           {
-            "servers": [
-              {
-                "url": "https://dev-api.shabaas.com/api/public",
-                "description": "Staging"
-              },
-              {
-                "url": "https://api.shabaas.com/api/public",
-                "description": "Production"
-              }
-            ],
             "tags": [
               "B2B Collections"
             ],
