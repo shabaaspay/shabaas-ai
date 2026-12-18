@@ -580,7 +580,7 @@
             ],
             "summary": "Initiate PayTo Payment Request",
             "operationId": "createPaymentInitiation",
-            "description": "Initiate a payment against an active payment agreement.\n\n`Idempotency-Key` and `merchant_reference` are optional.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| PAS_AGREEMENT_ENDED | 400 | Agreement end date has passed | Use a valid active agreement. |\n| PAS_AGREEMENT_NOT_STARTED | 400 | Agreement start date is in future | Retry after agreement start date. |\n| PAS_PAYMENT_TOO_SOON | 400 | Execution window/cooldown not met | Wait and retry after the cooldown window. |\n| PAS_MAX_AMT_EXCEEDED | 400 | Amount exceeds agreement max amount | Lower amount or amend agreement limits. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R102 | 422 | Daily spend limit exceeded | Retry next cycle or reduce amount. |\n| R100 | 422 | Daily transaction count limit exceeded | Retry next day or after account review. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| PAS_NPP_GATEWAY_ERROR | 502 | Provider gateway returned an error | Retry with backoff; contact support if repeated. |\n| PAS_NPP_GATEWAY_TIMEOUT | 504 | Provider gateway timeout | Retry request and check status afterwards. |\n| R805 | 200 | Upstream timeout with accepted processing state | Poll status using get endpoint until terminal state. A request without `Idempotency-Key` keeps this result. |\n| invalid_idempotency_key | 400 | `Idempotency-Key` is present but has the wrong shape | Use 16 to 128 characters: letters, numbers, `.`, `_`, `:`, or `-`. |\n| idempotency_conflict | 409 | This key was already used for a different request body | Repeat the original body, or send a new key for a new payment. |\n| — | 202 | Payment result is not known yet | Reuse the same `Idempotency-Key` and `merchant_reference`. Do not create a new payment. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n",
+            "description": "Initiate a payment against an active payment agreement.\n\n`Idempotency-Key` and `merchant_reference` are optional.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| PAS_AGREEMENT_ENDED | 400 | Agreement end date has passed | Use a valid active agreement. |\n| PAS_AGREEMENT_NOT_STARTED | 400 | Agreement start date is in future | Retry after agreement start date. |\n| PAS_PAYMENT_TOO_SOON | 400 | Execution window/cooldown not met | Wait and retry after the cooldown window. |\n| PAS_MAX_AMT_EXCEEDED | 400 | Amount exceeds agreement max amount | Lower amount or amend agreement limits. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R102 | 422 | Daily spend limit exceeded | Retry next cycle or reduce amount. |\n| R100 | 422 | Daily transaction count limit exceeded | Retry next day or after account review. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| PAS_NPP_GATEWAY_ERROR | 502 | Provider gateway returned an error | Retry with backoff; contact support if repeated. |\n| PAS_NPP_GATEWAY_TIMEOUT | 504 | Provider gateway timeout | Retry request and check status afterwards. |\n| R805 | 200 | Upstream timeout with accepted processing state | Poll status using get endpoint until terminal state. A request without `Idempotency-Key` keeps this result. |\n| invalid_idempotency_key | 400 | `Idempotency-Key` is present but has the wrong shape | Use 16 to 128 characters: letters, numbers, `.`, `_`, `:`, or `-`. |\n| idempotency_conflict | 409 | This key was already used for a different request body | Repeat the original body, or send a new key for a new payment. |\n| \u2014 | 202 | Payment result is not known yet | Reuse the same `Idempotency-Key` and `merchant_reference`. Do not create a new payment. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n",
             "parameters": [
               {
                 "in": "header",
@@ -2057,7 +2057,7 @@
                       }
                     },
                     "frequency_alias": {
-                      "summary": "Alias normalized by API (DAILY→DAIL, ADHOC→ADHO)",
+                      "summary": "Alias normalized by API (DAILY\u2192DAIL, ADHOC\u2192ADHO)",
                       "value": {
                         "payment_agreement": {
                           "name": "John Smith",
@@ -2333,7 +2333,7 @@
               },
               "frequency": {
                 "type": "string",
-                "description": "Stored codes (after normalization): ADHO, DAIL, FRTN, INDA, MIAN, MNTH, QURT, WEEK, YEAR.\nAliases before save: DAILY→DAIL, ADHOC→ADHO.\n",
+                "description": "Stored codes (after normalization): ADHO, DAIL, FRTN, INDA, MIAN, MNTH, QURT, WEEK, YEAR.\nAliases before save: DAILY\u2192DAIL, ADHOC\u2192ADHO.\n",
                 "example": "ADHO",
                 "enum": [
                   "ADHO",
@@ -3985,7 +3985,7 @@
                 }
               },
               "422": {
-                "description": "Missing JSON wrapper, or resend rate limit (`ERRORCODE-resend_max_reached` → **PA-0001** in the API).\n",
+                "description": "Missing JSON wrapper, or resend rate limit (`ERRORCODE-resend_max_reached` \u2192 **PA-0001** in the API).\n",
                 "content": {
                   "application/json": {
                     "schema": {
@@ -5430,22 +5430,12 @@
       "paths": {
         "/api/public/payment_initiation": {
           "post": {
-            "servers": [
-              {
-                "url": "https://dev-api.shabaas.com/api/public",
-                "description": "Staging"
-              },
-              {
-                "url": "https://api.shabaas.com/api/public",
-                "description": "Production"
-              }
-            ],
             "tags": [
               "B2B Collections"
             ],
             "summary": "Bookkeeper API",
             "operationId": "bookkeeperInitiatePayment",
-            "description": "**Bookkeeper API** — PayTo payout with optional split retain on the business ledger.\n\n**HTTP:** `POST /api/public/payment_initiation`\n\nWhen `split_percentage_fee` is set (for example `20` or `\"20%\"`):\n- For amount `$100`, **`$80` is paid out** immediately (to `destination` when provided,\n  otherwise the merchant payout account)\n- **`$20` remains on the business ledger** and is transferred end of day\n\n`split_percentage_fee` and `destination` are both optional.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n| GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `\"20%\"`). |\n",
+            "description": "**Bookkeeper API** \u2014 PayTo payout with optional split retain on the business ledger.\n\n**HTTP:** `POST /api/public/payment_initiation`\n\nWhen `split_percentage_fee` is set (for example `20` or `\"20%\"`):\n- For amount `$100`, **`$80` is paid out** immediately (to `destination` when provided,\n  otherwise the merchant payout account)\n- **`$20` remains on the business ledger** and is transferred end of day\n\n`split_percentage_fee` and `destination` are both optional.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n| GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `\"20%\"`). |\n",
             "requestBody": {
               "required": true,
               "content": {
