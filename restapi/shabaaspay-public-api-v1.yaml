@@ -1754,12 +1754,26 @@ paths:
 
         **HTTP:** `POST /api/public/payment_initiation`
 
+        Send either `split_percentage_fee` or `split_fixed_fee_amount`, not both.
+
         When `split_percentage_fee` is set (for example `20` or `"20%"`):
         - For amount `$100`, **`$80` is paid out** immediately (to `destination` when provided,
           otherwise the merchant payout account)
         - **`$20` remains on the business ledger** and is transferred end of day
 
-        `split_percentage_fee` and `destination` are both optional on a first settlement.
+        When `split_fixed_fee_amount` is set (for example `15` or `"15.50"`):
+        - For amount `$100` and `15`, **`$85` is paid out** immediately
+        - **`$15` remains on the business ledger** and is transferred end of day
+        - The amount must be greater than 0, less than the sale amount, and have up to 2 decimal places
+
+        `destination.batch_payment` (boolean): when `true` or omitted, the destination share is held
+        and paid in one end-of-day batch. Send `false` to pay the destination instantly.
+        Merchant must be allowed for batch payout.
+        Destination requires an approved `beneficiary_id`. Do not send BSB or account number with it.
+        An unapproved, missing, other-merchant, or terminated seller is rejected.
+        Selected existing merchants may still send `bsb` + `account_number`, and omitted `batch_payment` stays instant, until whitelist is required for them.
+
+        Split fields and `destination` are optional on a first settlement.
 
         A failed destination payout is retried with the received payment id, not the PayID address and not the failed settlement id:
 
@@ -1772,7 +1786,7 @@ paths:
         }
         ```
 
-        `recover` is optional. Leave it out and the existing PayID or payment-agreement request settles the first unpaid payment as it does today. `amount`, `split_percentage_fee`, `notes`, and `destination` are not accepted when `recover` is true. The saved split and destination on that payment are reused. A retry creates a new settlement id. The failed settlement id stays failed.
+        `recover` is optional. Leave it out and the existing PayID or payment-agreement request settles the first unpaid payment as it does today. `amount`, `split_percentage_fee`, `split_fixed_fee_amount`, `notes`, `destination`, and `batch_payment` are not accepted when `recover` is true. The saved split and destination on that payment are reused. A retry creates a new settlement id. The failed settlement id stays failed.
 
         ### Error Codes
         | Code | Status | Reason | What to do |
@@ -1785,9 +1799,19 @@ paths:
         | R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |
         | CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |
         | GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `"20%"`). |
+        | — | 422 | Invalid `split_fixed_fee_amount` | Use a dollar amount greater than 0, less than the sale amount, with up to 2 decimals. |
+        | — | 422 | Both `split_percentage_fee` and `split_fixed_fee_amount` were sent | Send only one split field. |
+        | — | 422 | `batch_payment` is true but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |
+        | — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. |
+        | — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`. |
+        | — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`. |
+        | — | 422 | `beneficiary_id` was sent with BSB or account number | Send `beneficiary_id` only. |
+        | — | 422 | Seller is not approved, not found, or belongs to another merchant | Use an approved seller id for this merchant. |
+        | — | 422 | Seller is terminated | Payment cannot proceed to that seller. |
         | — | 409 | No recovery is pending | Send `recover: true` only for a payment whose destination payout failed. |
         | — | 409 | Payment already settled, in progress, or outcome unknown | Do not send another payout. Wait, or contact support when the outcome is unknown. |
-        | — | 422 | `amount`, `split_percentage_fee`, `notes`, or `destination` was sent with `recover: true` | Retry with only `payment_initiation_id` and `recover: true`. |
+        | — | 409 | Seller is terminated at payout time | Make the seller active again, then retry the unpaid payout. |
+        | — | 422 | `amount`, split fields, `notes`, `destination`, or `batch_payment` was sent with `recover: true` | Retry with only `payment_initiation_id` and `recover: true`. |
       requestBody:
         required: true
         content:
@@ -1804,8 +1828,19 @@ paths:
                     notes: Bookkeeper payout
                     split_percentage_fee: 20
                   destination:
-                    bsb: "802985"
-                    account_number: "516610025"
+                    beneficiary_id: "BEN12AB34CD"
+                    batch_payment: false
+              with_batch_payment:
+                summary: Hold destination for end-of-day batch
+                value:
+                  payment_initiation:
+                    payment_agreement_id: "3652PA20260408123221550"
+                    amount: 100
+                    notes: Bookkeeper payout
+                    split_percentage_fee: 20
+                  destination:
+                    beneficiary_id: "BEN12AB34CD"
+                    batch_payment: true
               split_only:
                 summary: Split fee without destination
                 value:
@@ -1813,6 +1848,17 @@ paths:
                     payment_agreement_id: "3652PA20260408123221550"
                     amount: 100
                     split_percentage_fee: 20
+              with_fixed_split:
+                summary: Bookkeeper with $15 ledger retain
+                value:
+                  payment_initiation:
+                    payment_agreement_id: "3652PA20260408123221550"
+                    amount: 100
+                    notes: Bookkeeper payout
+                    split_fixed_fee_amount: 15
+                  destination:
+                    beneficiary_id: "BEN12AB34CD"
+                    batch_payment: false
               recover_failed_payout:
                 summary: Retry a failed destination payout
                 value:
@@ -1837,6 +1883,10 @@ paths:
                       status: accp
                       transfer: null
                       split_percentage_fee: 20
+                      split_fixed_fee_amount: null
+                      batch_payment: false
+                      hold_destination: false
+                      destination_payout_status: instant_paid
                       created_at: "2026-04-28T13:45:00.000Z"
                 recovered:
                   summary: Failed destination payout replaced with a new settlement id
@@ -2276,20 +2326,39 @@ components:
 
     DestinationAccount:
       type: object
-      description: Destination payout account details used when instant payout is enabled.
+      description: |
+        Destination payout identity. Send an approved `beneficiary_id`.
+        Do not send BSB or account number with `beneficiary_id`.
+        `batch_payment` omitted holds the destination for end-of-day batch. Send `false` for instant payout.
+        Selected existing merchants may still send BSB + account number, and omitted `batch_payment` stays instant, until whitelist is required for them.
       properties:
         bsb:
           type: string
-          minLength: 6
-          maxLength: 6
-          description: Destination BSB (6 digits).
+          description: Destination BSB. Accepted only for selected existing merchants during the seller-whitelist grace period.
           example: "123456"
         account_number:
           type: string
           minLength: 4
           maxLength: 12
-          description: Destination account number.
+          description: Destination account number. Accepted only for selected existing merchants during the seller-whitelist grace period.
           example: "12345678"
+        account_name:
+          type: string
+          description: Optional destination account name for the selected-merchant BSB/account path.
+        beneficiary_id:
+          type: string
+          description: |
+            Approved seller id for this merchant. Required for destination payout, except selected existing merchants during the grace period.
+            Cannot be combined with BSB or account number.
+            Unapproved, missing, other-merchant, or terminated sellers are rejected.
+          example: "BEN12AB34CD"
+        batch_payment:
+          type: boolean
+          description: |
+            `true` or omitted holds the destination share for end-of-day batch.
+            Send `false` to pay the destination instantly.
+            For selected existing merchants, omitted stays instant.
+          example: false
 
     PaymentInitiation:
       type: object
@@ -2361,6 +2430,33 @@ components:
             Bookkeeper retain percentage when set (greater than 0 and less than 100).
             Retained share stays on the business ledger for end-of-day transfer.
           example: 20
+        batch_payment:
+          type: boolean
+          description: |
+            Response flag. True when the destination share was held for end-of-day batch
+            because `destination.batch_payment` was true or omitted.
+          example: false
+        hold_destination:
+          type: boolean
+          description: |
+            Same value as `batch_payment`. Kept so existing unreleased callers can still read the hold flag.
+          example: false
+        split_fixed_fee_amount:
+          type: number
+          nullable: true
+          description: Bookkeeper retain dollar amount when used instead of split_percentage_fee.
+          example: 15
+        beneficiary_id:
+          type: string
+          nullable: true
+          description: Approved seller id used for this payment, when supplied.
+        destination_payout_status:
+          type: string
+          nullable: true
+          description: |
+            Destination payout state when hold/batch applies:
+            `not_applicable`, `instant_paid`, `held`, `eod_paid`, `eod_failed`, `eod_unknown`, or `returned`.
+          example: held
         refund_amount:
           type: string
           nullable: true
@@ -2474,7 +2570,8 @@ components:
       type: object
       description: |
         Bookkeeper request body for `POST /api/public/payment_initiation`.
-        Send `split_percentage_fee` inside `payment_initiation` to retain a share on the ledger for EOD.
+        Send `split_percentage_fee` or `split_fixed_fee_amount` inside `payment_initiation` to retain a share on the ledger for EOD. Do not send both.
+        Destination requires an approved `beneficiary_id`. Omitted `destination.batch_payment` holds for EOD batch. Send `false` to pay instantly.
         Do not send `destination` when `payment_initiation` is a `payment_initiation_id` retry.
       required: [payment_initiation]
       properties:
@@ -2514,6 +2611,15 @@ components:
                 Must be greater than 0 and less than 100 when provided.
                 For `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.
               example: 20
+            split_fixed_fee_amount:
+              oneOf:
+                - type: number
+                - type: string
+              description: |
+                Optional retain dollar amount. Use either this or `split_percentage_fee`, not both.
+                Must be greater than 0 and less than the sale amount, with up to 2 decimal places.
+                For `$100` with `15`, `$85` is paid out now and `$15` stays on the business ledger for EOD.
+              example: 15
         - title: payid
           type: object
           required: [payid, amount]
@@ -2542,6 +2648,15 @@ components:
                 Must be greater than 0 and less than 100 when provided.
                 For `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.
               example: 20
+            split_fixed_fee_amount:
+              oneOf:
+                - type: number
+                - type: string
+              description: |
+                Optional retain dollar amount. Use either this or `split_percentage_fee`, not both.
+                Must be greater than 0 and less than the sale amount, with up to 2 decimal places.
+                For `$100` with `15`, `$85` is paid out now and `$15` stays on the business ledger for EOD.
+              example: 15
         - title: payment_initiation_id
           type: object
           additionalProperties: false
