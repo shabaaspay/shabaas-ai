@@ -1771,7 +1771,6 @@ paths:
         Merchant must be allowed for batch payout.
         Destination requires an approved `beneficiary_id`. Do not send BSB or account number with it.
         An unapproved, missing, other-merchant, or terminated seller is rejected.
-        Selected existing merchants may still send `bsb` + `account_number`, and omitted `batch_payment` stays instant, until whitelist is required for them.
 
         Split fields and `destination` are optional on a first settlement.
 
@@ -2330,25 +2329,24 @@ components:
         Destination payout identity. Send an approved `beneficiary_id`.
         Do not send BSB or account number with `beneficiary_id`.
         `batch_payment` omitted holds the destination for end-of-day batch. Send `false` for instant payout.
-        Selected existing merchants may still send BSB + account number, and omitted `batch_payment` stays instant, until whitelist is required for them.
       properties:
         bsb:
           type: string
-          description: Destination BSB. Accepted only for selected existing merchants during the seller-whitelist grace period.
+          description: Destination BSB.
           example: "123456"
         account_number:
           type: string
           minLength: 4
           maxLength: 12
-          description: Destination account number. Accepted only for selected existing merchants during the seller-whitelist grace period.
+          description: Destination account number.
           example: "12345678"
         account_name:
           type: string
-          description: Optional destination account name for the selected-merchant BSB/account path.
+          description: Optional destination account name.
         beneficiary_id:
           type: string
           description: |
-            Approved seller id for this merchant. Required for destination payout, except selected existing merchants during the grace period.
+            Approved seller id for this merchant. Required for destination payout.
             Cannot be combined with BSB or account number.
             Unapproved, missing, other-merchant, or terminated sellers are rejected.
           example: "BEN12AB34CD"
@@ -2357,7 +2355,6 @@ components:
           description: |
             `true` or omitted holds the destination share for end-of-day batch.
             Send `false` to pay the destination instantly.
-            For selected existing merchants, omitted stays instant.
           example: false
 
     PaymentInitiation:
