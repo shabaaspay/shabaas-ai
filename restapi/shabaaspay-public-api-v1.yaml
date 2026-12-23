@@ -1757,19 +1757,24 @@ paths:
         Send either `split_percentage_fee` or `split_fixed_fee_amount`, not both.
 
         When `split_percentage_fee` is set (for example `20` or `"20%"`):
-        - For amount `$100`, **`$80` is paid out** immediately (to `destination` when provided,
-          otherwise the merchant payout account)
-        - **`$20` remains on the business ledger** and is transferred end of day
+        - For amount `$100`, **`$20` remains on the business ledger** and is transferred end of day
+        - **`$80` is the destination share**
 
         When `split_fixed_fee_amount` is set (for example `15` or `"15.50"`):
-        - For amount `$100` and `15`, **`$85` is paid out** immediately
-        - **`$15` remains on the business ledger** and is transferred end of day
+        - For amount `$100` and `15`, **`$15` remains on the business ledger** and is transferred end of day
+        - **`$85` is the destination share**
         - The amount must be greater than 0, less than the sale amount, and have up to 2 decimal places
 
-        `destination.batch_payment` (boolean): when `true` or omitted, the destination share is held
-        and paid in one end-of-day batch. Send `false` to pay the destination instantly.
-        Merchant must be allowed for batch payout.
-        Destination requires an approved `beneficiary_id`. Do not send BSB or account number with it.
+        Destination payout timing uses `destination.batch_payment`:
+        - `true` holds the destination share and pays it in the end-of-day batch
+        - `false` pays the destination share instantly
+        - omitted: a standard merchant holds for end-of-day batch; an eligible legacy merchant stays instant
+        A merchant without batch entitlement must send `false`. Omitting the flag, or sending `true`, returns `422`.
+
+        Destination identity:
+        - Standard merchants send an approved `beneficiary_id` only
+        - Eligible legacy merchants may send BSB and account number instead
+        - Do not send `beneficiary_id` together with BSB or account number
         An unapproved, missing, other-merchant, or terminated seller is rejected.
 
         Split fields and `destination` are optional on a first settlement.
@@ -1800,11 +1805,11 @@ paths:
         | GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `"20%"`). |
         | — | 422 | Invalid `split_fixed_fee_amount` | Use a dollar amount greater than 0, less than the sale amount, with up to 2 decimals. |
         | — | 422 | Both `split_percentage_fee` and `split_fixed_fee_amount` were sent | Send only one split field. |
-        | — | 422 | `batch_payment` is true but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |
-        | — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. |
-        | — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`. |
-        | — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`. |
-        | — | 422 | `beneficiary_id` was sent with BSB or account number | Send `beneficiary_id` only. |
+        | — | 422 | `batch_payment` is true or omitted but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |
+        | — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. Eligible legacy merchants may send BSB and account number. |
+        | — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |
+        | — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |
+        | — | 422 | `beneficiary_id` was sent with BSB or account number | Send either `beneficiary_id` or BSB and account number, not both. |
         | — | 422 | Seller is not approved, not found, or belongs to another merchant | Use an approved seller id for this merchant. |
         | — | 422 | Seller is terminated | Payment cannot proceed to that seller. |
         | — | 409 | No recovery is pending | Send `recover: true` only for a payment whose destination payout failed. |
@@ -1819,7 +1824,7 @@ paths:
               $ref: '#/components/schemas/CreateBookkeeperPaymentBody'
             examples:
               with_split:
-                summary: Bookkeeper with 20% ledger retain
+                summary: Percentage split with instant destination payout
                 value:
                   payment_initiation:
                     payment_agreement_id: "3652PA20260408123221550"
@@ -1830,7 +1835,7 @@ paths:
                     beneficiary_id: "BEN12AB34CD"
                     batch_payment: false
               with_batch_payment:
-                summary: Hold destination for end-of-day batch
+                summary: Percentage split held for end-of-day batch
                 value:
                   payment_initiation:
                     payment_agreement_id: "3652PA20260408123221550"
@@ -1840,6 +1845,16 @@ paths:
                   destination:
                     beneficiary_id: "BEN12AB34CD"
                     batch_payment: true
+              omitted_batch_payment:
+                summary: Standard merchant omits batch_payment and holds for EOD
+                value:
+                  payment_initiation:
+                    payment_agreement_id: "3652PA20260408123221550"
+                    amount: 100
+                    notes: Bookkeeper payout
+                    split_percentage_fee: 20
+                  destination:
+                    beneficiary_id: "BEN12AB34CD"
               split_only:
                 summary: Split fee without destination
                 value:
@@ -1848,7 +1863,7 @@ paths:
                     amount: 100
                     split_percentage_fee: 20
               with_fixed_split:
-                summary: Bookkeeper with $15 ledger retain
+                summary: Fixed split with instant destination payout
                 value:
                   payment_initiation:
                     payment_agreement_id: "3652PA20260408123221550"
@@ -1858,6 +1873,28 @@ paths:
                   destination:
                     beneficiary_id: "BEN12AB34CD"
                     batch_payment: false
+              with_fixed_batch_payment:
+                summary: Fixed split held for end-of-day batch
+                value:
+                  payment_initiation:
+                    payment_agreement_id: "3652PA20260408123221550"
+                    amount: 100
+                    notes: Bookkeeper payout
+                    split_fixed_fee_amount: 15
+                  destination:
+                    beneficiary_id: "BEN12AB34CD"
+                    batch_payment: true
+              legacy_bank_destination:
+                summary: Eligible legacy merchant pays BSB and account instantly when batch_payment is omitted
+                value:
+                  payment_initiation:
+                    payment_agreement_id: "3652PA20260408123221550"
+                    amount: 100
+                    notes: Bookkeeper payout
+                    split_percentage_fee: 20
+                  destination:
+                    bsb: "802985"
+                    account_number: "516610025"
               recover_failed_payout:
                 summary: Retry a failed destination payout
                 value:
@@ -1935,6 +1972,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                batch_disabled:
+                  summary: Batch-disabled merchant omitted batch_payment
+                  value:
+                    message: You are not allowed for batch payment processing. Contact ShaBaas Pay for this.
+                mixed_identity:
+                  summary: beneficiary_id sent with BSB and account number
+                  value:
+                    message: Send either beneficiary_id or BSB and account number, not both
+                both_splits:
+                  summary: Percentage and fixed split sent together
+                  value:
+                    message: Send either split_percentage_fee or split_fixed_fee_amount, not both
 
 components:
   securitySchemes:
@@ -2325,14 +2375,13 @@ components:
 
     DestinationAccount:
       type: object
-      description: |
-        Destination payout identity. Send an approved `beneficiary_id`.
-        Do not send BSB or account number with `beneficiary_id`.
-        `batch_payment` omitted holds the destination for end-of-day batch. Send `false` for instant payout.
+      description: Destination payout account details used when instant payout is enabled.
       properties:
         bsb:
           type: string
-          description: Destination BSB.
+          minLength: 6
+          maxLength: 6
+          description: Destination BSB (6 digits).
           example: "123456"
         account_number:
           type: string
@@ -2340,22 +2389,60 @@ components:
           maxLength: 12
           description: Destination account number.
           example: "12345678"
-        account_name:
-          type: string
-          description: Optional destination account name.
-        beneficiary_id:
-          type: string
-          description: |
-            Approved seller id for this merchant. Required for destination payout.
-            Cannot be combined with BSB or account number.
-            Unapproved, missing, other-merchant, or terminated sellers are rejected.
-          example: "BEN12AB34CD"
-        batch_payment:
-          type: boolean
-          description: |
-            `true` or omitted holds the destination share for end-of-day batch.
-            Send `false` to pay the destination instantly.
-          example: false
+
+    BookkeeperDestinationAccount:
+      description: |
+        Bookkeeper destination identity. Send either an approved `beneficiary_id`,
+        or BSB and account number for an eligible legacy merchant. Do not send both.
+        `batch_payment: true` holds for end-of-day batch. `false` pays instantly.
+        If omitted, a standard merchant holds for end-of-day batch and an eligible
+        legacy merchant stays instant. A merchant without batch entitlement must send `false`.
+      oneOf:
+        - title: Approved seller
+          type: object
+          additionalProperties: false
+          required: [beneficiary_id]
+          properties:
+            beneficiary_id:
+              type: string
+              description: |
+                Approved seller id for this merchant.
+                Unapproved, missing, other-merchant, or terminated sellers are rejected.
+              example: "BEN12AB34CD"
+            batch_payment:
+              type: boolean
+              description: |
+                `true` holds the destination share for end-of-day batch.
+                `false` pays the destination instantly.
+                Omit only when the merchant default should apply.
+              example: false
+        - title: Eligible legacy bank account
+          type: object
+          additionalProperties: false
+          required: [bsb, account_number]
+          properties:
+            bsb:
+              type: string
+              minLength: 6
+              maxLength: 6
+              description: Destination BSB. Accepted only for an eligible legacy merchant.
+              example: "123456"
+            account_number:
+              type: string
+              minLength: 4
+              maxLength: 12
+              description: Destination account number. Accepted only for an eligible legacy merchant.
+              example: "12345678"
+            account_name:
+              type: string
+              description: Optional destination account name.
+            batch_payment:
+              type: boolean
+              description: |
+                `true` holds the destination share for end-of-day batch.
+                `false` pays the destination instantly.
+                Eligible legacy merchants stay instant when this flag is omitted.
+              example: false
 
     PaymentInitiation:
       type: object
@@ -2431,7 +2518,7 @@ components:
           type: boolean
           description: |
             Response flag. True when the destination share was held for end-of-day batch
-            because `destination.batch_payment` was true or omitted.
+            because `destination.batch_payment` was true, or omitted by a standard merchant.
           example: false
         hold_destination:
           type: boolean
@@ -2568,14 +2655,16 @@ components:
       description: |
         Bookkeeper request body for `POST /api/public/payment_initiation`.
         Send `split_percentage_fee` or `split_fixed_fee_amount` inside `payment_initiation` to retain a share on the ledger for EOD. Do not send both.
-        Destination requires an approved `beneficiary_id`. Omitted `destination.batch_payment` holds for EOD batch. Send `false` to pay instantly.
+        Destination identity is an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant.
+        `destination.batch_payment: true` holds for EOD batch. Send `false` to pay instantly.
+        If the flag is omitted, a standard merchant holds for EOD batch and an eligible legacy merchant stays instant.
         Do not send `destination` when `payment_initiation` is a `payment_initiation_id` retry.
       required: [payment_initiation]
       properties:
         payment_initiation:
           $ref: '#/components/schemas/CreateBookkeeperPaymentInitiationRequest'
         destination:
-          $ref: '#/components/schemas/DestinationAccount'
+          $ref: '#/components/schemas/BookkeeperDestinationAccount'
 
     CreateBookkeeperPaymentInitiationRequest:
       description: Pay from
@@ -2606,7 +2695,7 @@ components:
               description: |
                 Optional retain percentage (e.g. `20` or `"20%"`).
                 Must be greater than 0 and less than 100 when provided.
-                For `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.
+                For `$100` with `20`, `$20` stays on the business ledger for EOD and `$80` is the destination share.
               example: 20
             split_fixed_fee_amount:
               oneOf:
@@ -2615,8 +2704,10 @@ components:
               description: |
                 Optional retain dollar amount. Use either this or `split_percentage_fee`, not both.
                 Must be greater than 0 and less than the sale amount, with up to 2 decimal places.
-                For `$100` with `15`, `$85` is paid out now and `$15` stays on the business ledger for EOD.
+                For `$100` with `15`, `$15` stays on the business ledger for EOD and `$85` is the destination share.
               example: 15
+          not:
+            required: [split_percentage_fee, split_fixed_fee_amount]
         - title: payid
           type: object
           required: [payid, amount]
@@ -2643,7 +2734,7 @@ components:
               description: |
                 Optional retain percentage (e.g. `20` or `"20%"`).
                 Must be greater than 0 and less than 100 when provided.
-                For `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.
+                For `$100` with `20`, `$20` stays on the business ledger for EOD and `$80` is the destination share.
               example: 20
             split_fixed_fee_amount:
               oneOf:
@@ -2652,8 +2743,10 @@ components:
               description: |
                 Optional retain dollar amount. Use either this or `split_percentage_fee`, not both.
                 Must be greater than 0 and less than the sale amount, with up to 2 decimal places.
-                For `$100` with `15`, `$85` is paid out now and `$15` stays on the business ledger for EOD.
+                For `$100` with `15`, `$15` stays on the business ledger for EOD and `$85` is the destination share.
               example: 15
+          not:
+            required: [split_percentage_fee, split_fixed_fee_amount]
         - title: payment_initiation_id
           type: object
           additionalProperties: false
