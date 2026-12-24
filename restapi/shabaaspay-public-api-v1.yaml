@@ -1823,17 +1823,6 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateBookkeeperPaymentBody'
             examples:
-              with_split:
-                summary: Percentage split with instant destination payout
-                value:
-                  payment_initiation:
-                    payment_agreement_id: "3652PA20260408123221550"
-                    amount: 100
-                    notes: Bookkeeper payout
-                    split_percentage_fee: 20
-                  destination:
-                    beneficiary_id: "BEN12AB34CD"
-                    batch_payment: false
               with_batch_payment:
                 summary: Percentage split held for end-of-day batch
                 value:
@@ -1845,6 +1834,17 @@ paths:
                   destination:
                     beneficiary_id: "BEN12AB34CD"
                     batch_payment: true
+              with_split:
+                summary: Percentage split with instant destination payout
+                value:
+                  payment_initiation:
+                    payment_agreement_id: "3652PA20260408123221550"
+                    amount: 100
+                    notes: Bookkeeper payout
+                    split_percentage_fee: 20
+                  destination:
+                    beneficiary_id: "BEN12AB34CD"
+                    batch_payment: false
               omitted_batch_payment:
                 summary: Standard merchant omits batch_payment and holds for EOD
                 value:
@@ -2408,6 +2408,7 @@ components:
               description: |
                 Approved seller id for this merchant.
                 Unapproved, missing, other-merchant, or terminated sellers are rejected.
+              default: "BEN12AB34CD"
               example: "BEN12AB34CD"
             batch_payment:
               type: boolean
@@ -2415,7 +2416,8 @@ components:
                 `true` holds the destination share for end-of-day batch.
                 `false` pays the destination instantly.
                 Omit only when the merchant default should apply.
-              example: false
+              default: true
+              example: true
         - title: Eligible legacy bank account
           type: object
           additionalProperties: false
