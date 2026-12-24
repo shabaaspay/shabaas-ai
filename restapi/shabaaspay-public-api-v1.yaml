@@ -2401,7 +2401,7 @@ components:
         - title: Approved seller
           type: object
           additionalProperties: false
-          required: [beneficiary_id]
+          required: [beneficiary_id, batch_payment]
           properties:
             beneficiary_id:
               type: string
