@@ -5484,7 +5484,7 @@
             ],
             "summary": "Bookkeeper API",
             "operationId": "bookkeeperInitiatePayment",
-            "description": "**Bookkeeper API** — PayTo payout with optional split retain on the business ledger.\n\n**HTTP:** `POST /api/public/payment_initiation`\n\nSend either `split_percentage_fee` or `split_fixed_fee_amount`, not both.\n\nWhen `split_percentage_fee` is set (for example `20` or `\"20%\"`):\n- For amount `$100`, **`$20` remains on the business ledger** and is transferred end of day\n- **`$80` is the destination share**\n\nWhen `split_fixed_fee_amount` is set (for example `15` or `\"15.50\"`):\n- For amount `$100` and `15`, **`$15` remains on the business ledger** and is transferred end of day\n- **`$85` is the destination share**\n- The amount must be greater than 0, less than the sale amount, and have up to 2 decimal places\n\nDestination payout timing uses `destination.batch_payment`:\n- `true` holds the destination share and pays it in the end-of-day batch\n- `false` pays the destination share instantly\n- omitted: a standard merchant holds for end-of-day batch; an eligible legacy merchant stays instant\nA merchant without batch entitlement must send `false`. Omitting the flag, or sending `true`, returns `422`.\n\nDestination identity:\n- Standard merchants send an approved `beneficiary_id` only\n- Eligible legacy merchants may send BSB and account number instead\n- Do not send `beneficiary_id` together with BSB or account number\nAn unapproved, missing, other-merchant, or terminated seller is rejected.\n\nSplit fields and `destination` are optional on a first settlement.\n\nA failed destination payout is retried with the received payment id, not the PayID address and not the failed settlement id:\n\n```json\n{\n  \"payment_initiation\": {\n    \"payment_initiation_id\": \"PYIDN01184126905\",\n    \"recover\": true\n  }\n}\n```\n\n`recover` is optional. Leave it out and the existing PayID or payment-agreement request settles the first unpaid payment as it does today. `amount`, `split_percentage_fee`, `split_fixed_fee_amount`, `notes`, `destination`, and `batch_payment` are not accepted when `recover` is true. The saved split and destination on that payment are reused. A retry creates a new settlement id. The failed settlement id stays failed.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n| GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `\"20%\"`). |\n| — | 422 | Invalid `split_fixed_fee_amount` | Use a dollar amount greater than 0, less than the sale amount, with up to 2 decimals. |\n| — | 422 | Both `split_percentage_fee` and `split_fixed_fee_amount` were sent | Send only one split field. |\n| — | 422 | `batch_payment` is true or omitted but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |\n| — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. Eligible legacy merchants may send BSB and account number. |\n| — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |\n| — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |\n| — | 422 | `beneficiary_id` was sent with BSB or account number | Send either `beneficiary_id` or BSB and account number, not both. |\n| — | 422 | Seller is not approved, not found, or belongs to another merchant | Use an approved seller id for this merchant. |\n| — | 422 | Seller is terminated | Payment cannot proceed to that seller. |\n| — | 409 | No recovery is pending | Send `recover: true` only for a payment whose destination payout failed. |\n| — | 409 | Payment already settled, in progress, or outcome unknown | Do not send another payout. Wait, or contact support when the outcome is unknown. |\n| — | 409 | Seller is terminated at payout time | Make the seller active again, then retry the unpaid payout. |\n| — | 422 | `amount`, split fields, `notes`, `destination`, or `batch_payment` was sent with `recover: true` | Retry with only `payment_initiation_id` and `recover: true`. |\n",
+            "description": "**Bookkeeper API** — PayTo payout with optional split retain on the business ledger.\n\n**HTTP:** `POST /api/public/payment_initiation`\n\nSend either `split_percentage_fee` or `split_fixed_fee_amount`, not both.\n\nWhen `split_percentage_fee` is set (for example `20` or `\"20%\"`):\n- For amount `$100`, **`$20` remains on the business ledger** and is transferred end of day\n- **`$80` is the destination share**\n\nWhen `split_fixed_fee_amount` is set (for example `15` or `\"15.50\"`):\n- For amount `$100` and `15`, **`$15` remains on the business ledger** and is transferred end of day\n- **`$85` is the destination share**\n- The amount must be greater than 0, less than the sale amount, and have up to 2 decimal places\n\nDestination payout timing uses `destination.batch_payment`:\n- `true` holds the destination share and pays it in the end-of-day batch\n- `false` pays the destination share instantly\n- omitted: the destination share is held for the end-of-day batch\nA merchant without batch entitlement must send `false`. Omitting the flag, or sending `true`, returns `422`.\n\nDestination identity is an approved `beneficiary_id`.\nWhen `beneficiary_id` is sent, `bsb` and `account_number` are not accepted.\nAn unapproved, missing, other-merchant, or terminated seller is rejected.\n\nSplit fields and `destination` are optional on a first settlement.\n\nA failed destination payout is retried with the received payment id, not the PayID address and not the failed settlement id:\n\n```json\n{\n  \"payment_initiation\": {\n    \"payment_initiation_id\": \"PYIDN01184126905\",\n    \"recover\": true\n  }\n}\n```\n\n`recover` is optional. Leave it out and the existing PayID or payment-agreement request settles the first unpaid payment as it does today. `amount`, `split_percentage_fee`, `split_fixed_fee_amount`, `notes`, `destination`, and `batch_payment` are not accepted when `recover` is true. The saved split and destination on that payment are reused. A retry creates a new settlement id. The failed settlement id stays failed.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n| GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `\"20%\"`). |\n| — | 422 | Invalid `split_fixed_fee_amount` | Use a dollar amount greater than 0, less than the sale amount, with up to 2 decimals. |\n| — | 422 | Both `split_percentage_fee` and `split_fixed_fee_amount` were sent | Send only one split field. |\n| — | 422 | `batch_payment` is true or omitted but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |\n| — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. |\n| — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`. |\n| — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`. |\n| — | 422 | `beneficiary_id` was sent with BSB or account number | When `beneficiary_id` is sent, `bsb` and `account_number` are not accepted. |\n| — | 422 | Seller is not approved, not found, or belongs to another merchant | Use an approved seller id for this merchant. |\n| — | 422 | Seller is terminated | Payment cannot proceed to that seller. |\n| — | 409 | No recovery is pending | Send `recover: true` only for a payment whose destination payout failed. |\n| — | 409 | Payment already settled, in progress, or outcome unknown | Do not send another payout. Wait, or contact support when the outcome is unknown. |\n| — | 409 | Seller is terminated at payout time | Make the seller active again, then retry the unpaid payout. |\n| — | 422 | `amount`, split fields, `notes`, `destination`, or `batch_payment` was sent with `recover: true` | Retry with only `payment_initiation_id` and `recover: true`. |\n",
             "requestBody": {
               "required": true,
               "content": {
@@ -5574,21 +5574,6 @@
                         "destination": {
                           "beneficiary_id": "BEN12AB34CD",
                           "batch_payment": true
-                        }
-                      }
-                    },
-                    "legacy_bank_destination": {
-                      "summary": "Eligible legacy merchant pays BSB and account instantly when batch_payment is omitted",
-                      "value": {
-                        "payment_initiation": {
-                          "payment_agreement_id": "3652PA20260408123221550",
-                          "amount": 100,
-                          "notes": "Bookkeeper payout",
-                          "split_percentage_fee": 20
-                        },
-                        "destination": {
-                          "bsb": "802985",
-                          "account_number": "516610025"
                         }
                       }
                     },
@@ -5738,7 +5723,7 @@
         "schemas": {
           "CreateBookkeeperPaymentBody": {
             "type": "object",
-            "description": "Bookkeeper request body for `POST /api/public/payment_initiation`.\nSend `split_percentage_fee` or `split_fixed_fee_amount` inside `payment_initiation` to retain a share on the ledger for EOD. Do not send both.\nDestination identity is an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant.\n`destination.batch_payment: true` holds for EOD batch. Send `false` to pay instantly.\nIf the flag is omitted, a standard merchant holds for EOD batch and an eligible legacy merchant stays instant.\nDo not send `destination` when `payment_initiation` is a `payment_initiation_id` retry.\n",
+            "description": "Bookkeeper request body for `POST /api/public/payment_initiation`.\nSend `split_percentage_fee` or `split_fixed_fee_amount` inside `payment_initiation` to retain a share on the ledger for EOD. Do not send both.\nDestination identity is an approved `beneficiary_id`.\nWhen `beneficiary_id` is sent, `bsb` and `account_number` are not accepted.\n`destination.batch_payment: true` holds for EOD batch. Send `false` to pay instantly.\nIf the flag is omitted, the destination share is held for EOD batch.\nDo not send `destination` when `payment_initiation` is a `payment_initiation_id` retry.\n",
             "required": [
               "payment_initiation"
             ],
@@ -5907,63 +5892,27 @@
             ]
           },
           "BookkeeperDestinationAccount": {
-            "description": "Bookkeeper destination identity. Send either an approved `beneficiary_id`,\nor BSB and account number for an eligible legacy merchant. Do not send both.\n`batch_payment: true` holds for end-of-day batch. `false` pays instantly.\nIf omitted, a standard merchant holds for end-of-day batch and an eligible\nlegacy merchant stays instant. A merchant without batch entitlement must send `false`.\n",
-            "oneOf": [
-              {
-                "title": "Approved seller",
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "beneficiary_id"
-                ],
-                "properties": {
-                  "beneficiary_id": {
-                    "type": "string",
-                    "description": "Approved seller id for this merchant.\nUnapproved, missing, other-merchant, or terminated sellers are rejected.\n",
-                    "example": "BEN12AB34CD"
-                  },
-                  "batch_payment": {
-                    "type": "boolean",
-                    "description": "`true` holds the destination share for end-of-day batch.\n`false` pays the destination instantly.\nOmit only when the merchant default should apply.\n",
-                    "example": false
-                  }
-                }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "beneficiary_id",
+              "batch_payment"
+            ],
+            "description": "Bookkeeper destination identity. Send an approved `beneficiary_id`.\nWhen `beneficiary_id` is sent, `bsb` and `account_number` are not accepted.\n`batch_payment: true` holds for end-of-day batch. `false` pays instantly.\nIf omitted, the destination share is held for end-of-day batch.\nA merchant without batch entitlement must send `false`.\n",
+            "properties": {
+              "beneficiary_id": {
+                "type": "string",
+                "description": "Approved seller id for this merchant.\nUnapproved, missing, other-merchant, or terminated sellers are rejected.\n",
+                "default": "BEN12AB34CD",
+                "example": "BEN12AB34CD"
               },
-              {
-                "title": "Eligible legacy bank account",
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "bsb",
-                  "account_number"
-                ],
-                "properties": {
-                  "bsb": {
-                    "type": "string",
-                    "minLength": 6,
-                    "maxLength": 6,
-                    "description": "Destination BSB. Accepted only for an eligible legacy merchant.",
-                    "example": "123456"
-                  },
-                  "account_number": {
-                    "type": "string",
-                    "minLength": 4,
-                    "maxLength": 12,
-                    "description": "Destination account number. Accepted only for an eligible legacy merchant.",
-                    "example": "12345678"
-                  },
-                  "account_name": {
-                    "type": "string",
-                    "description": "Optional destination account name."
-                  },
-                  "batch_payment": {
-                    "type": "boolean",
-                    "description": "`true` holds the destination share for end-of-day batch.\n`false` pays the destination instantly.\nEligible legacy merchants stay instant when this flag is omitted.\n",
-                    "example": false
-                  }
-                }
+              "batch_payment": {
+                "type": "boolean",
+                "description": "`true` holds the destination share for end-of-day batch.\n`false` pays the destination instantly.\nOmit only when the merchant default should apply.\n",
+                "default": true,
+                "example": true
               }
-            ]
+            }
           },
           "SuccessPaymentInitiationResponse": {
             "type": "object",

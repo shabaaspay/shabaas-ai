@@ -1768,13 +1768,11 @@ paths:
         Destination payout timing uses `destination.batch_payment`:
         - `true` holds the destination share and pays it in the end-of-day batch
         - `false` pays the destination share instantly
-        - omitted: a standard merchant holds for end-of-day batch; an eligible legacy merchant stays instant
+        - omitted: the destination share is held for the end-of-day batch
         A merchant without batch entitlement must send `false`. Omitting the flag, or sending `true`, returns `422`.
 
-        Destination identity:
-        - Standard merchants send an approved `beneficiary_id` only
-        - Eligible legacy merchants may send BSB and account number instead
-        - Do not send `beneficiary_id` together with BSB or account number
+        Destination identity is an approved `beneficiary_id`.
+        When `beneficiary_id` is sent, `bsb` and `account_number` are not accepted.
         An unapproved, missing, other-merchant, or terminated seller is rejected.
 
         Split fields and `destination` are optional on a first settlement.
@@ -1806,10 +1804,10 @@ paths:
         | — | 422 | Invalid `split_fixed_fee_amount` | Use a dollar amount greater than 0, less than the sale amount, with up to 2 decimals. |
         | — | 422 | Both `split_percentage_fee` and `split_fixed_fee_amount` were sent | Send only one split field. |
         | — | 422 | `batch_payment` is true or omitted but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |
-        | — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. Eligible legacy merchants may send BSB and account number. |
-        | — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |
-        | — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |
-        | — | 422 | `beneficiary_id` was sent with BSB or account number | Send either `beneficiary_id` or BSB and account number, not both. |
+        | — | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. |
+        | — | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`. |
+        | — | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`. |
+        | — | 422 | `beneficiary_id` was sent with BSB or account number | When `beneficiary_id` is sent, `bsb` and `account_number` are not accepted. |
         | — | 422 | Seller is not approved, not found, or belongs to another merchant | Use an approved seller id for this merchant. |
         | — | 422 | Seller is terminated | Payment cannot proceed to that seller. |
         | — | 409 | No recovery is pending | Send `recover: true` only for a payment whose destination payout failed. |
@@ -1884,17 +1882,6 @@ paths:
                   destination:
                     beneficiary_id: "BEN12AB34CD"
                     batch_payment: true
-              legacy_bank_destination:
-                summary: Eligible legacy merchant pays BSB and account instantly when batch_payment is omitted
-                value:
-                  payment_initiation:
-                    payment_agreement_id: "3652PA20260408123221550"
-                    amount: 100
-                    notes: Bookkeeper payout
-                    split_percentage_fee: 20
-                  destination:
-                    bsb: "802985"
-                    account_number: "516610025"
               recover_failed_payout:
                 summary: Retry a failed destination payout
                 value:
@@ -2391,60 +2378,31 @@ components:
           example: "12345678"
 
     BookkeeperDestinationAccount:
+      type: object
+      additionalProperties: false
+      required: [beneficiary_id, batch_payment]
       description: |
-        Bookkeeper destination identity. Send either an approved `beneficiary_id`,
-        or BSB and account number for an eligible legacy merchant. Do not send both.
+        Bookkeeper destination identity. Send an approved `beneficiary_id`.
+        When `beneficiary_id` is sent, `bsb` and `account_number` are not accepted.
         `batch_payment: true` holds for end-of-day batch. `false` pays instantly.
-        If omitted, a standard merchant holds for end-of-day batch and an eligible
-        legacy merchant stays instant. A merchant without batch entitlement must send `false`.
-      oneOf:
-        - title: Approved seller
-          type: object
-          additionalProperties: false
-          required: [beneficiary_id, batch_payment]
-          properties:
-            beneficiary_id:
-              type: string
-              description: |
-                Approved seller id for this merchant.
-                Unapproved, missing, other-merchant, or terminated sellers are rejected.
-              default: "BEN12AB34CD"
-              example: "BEN12AB34CD"
-            batch_payment:
-              type: boolean
-              description: |
-                `true` holds the destination share for end-of-day batch.
-                `false` pays the destination instantly.
-                Omit only when the merchant default should apply.
-              default: true
-              example: true
-        - title: Eligible legacy bank account
-          type: object
-          additionalProperties: false
-          required: [bsb, account_number]
-          properties:
-            bsb:
-              type: string
-              minLength: 6
-              maxLength: 6
-              description: Destination BSB. Accepted only for an eligible legacy merchant.
-              example: "123456"
-            account_number:
-              type: string
-              minLength: 4
-              maxLength: 12
-              description: Destination account number. Accepted only for an eligible legacy merchant.
-              example: "12345678"
-            account_name:
-              type: string
-              description: Optional destination account name.
-            batch_payment:
-              type: boolean
-              description: |
-                `true` holds the destination share for end-of-day batch.
-                `false` pays the destination instantly.
-                Eligible legacy merchants stay instant when this flag is omitted.
-              example: false
+        If omitted, the destination share is held for end-of-day batch.
+        A merchant without batch entitlement must send `false`.
+      properties:
+        beneficiary_id:
+          type: string
+          description: |
+            Approved seller id for this merchant.
+            Unapproved, missing, other-merchant, or terminated sellers are rejected.
+          default: "BEN12AB34CD"
+          example: "BEN12AB34CD"
+        batch_payment:
+          type: boolean
+          description: |
+            `true` holds the destination share for end-of-day batch.
+            `false` pays the destination instantly.
+            Omit only when the merchant default should apply.
+          default: true
+          example: true
 
     PaymentInitiation:
       type: object
@@ -2657,9 +2615,10 @@ components:
       description: |
         Bookkeeper request body for `POST /api/public/payment_initiation`.
         Send `split_percentage_fee` or `split_fixed_fee_amount` inside `payment_initiation` to retain a share on the ledger for EOD. Do not send both.
-        Destination identity is an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant.
+        Destination identity is an approved `beneficiary_id`.
+        When `beneficiary_id` is sent, `bsb` and `account_number` are not accepted.
         `destination.batch_payment: true` holds for EOD batch. Send `false` to pay instantly.
-        If the flag is omitted, a standard merchant holds for EOD batch and an eligible legacy merchant stays instant.
+        If the flag is omitted, the destination share is held for EOD batch.
         Do not send `destination` when `payment_initiation` is a `payment_initiation_id` retry.
       required: [payment_initiation]
       properties:
