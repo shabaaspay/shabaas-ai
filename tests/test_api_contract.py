@@ -14,3 +14,9 @@ class ContractTests(unittest.TestCase):
  def test_endpoint_component_names_do_not_collide(self):
   result=mod.validate(self.source)
   for kind,entries in result['components'].items():self.assertTrue(all('__' in name for name in entries))
+
+ def test_contract_examples_do_not_expose_provider_namespace(self):
+  self.assertNotRegex(json.dumps(self.source), r'(?i)monoova|maccount')
+  cancel=self.source['operations']['delete_api-public-payment-agreement-cancel']['paths']['/api/public/payment_agreement/cancel']['delete']['responses']['404']['content']['application/json']['examples']['not_found']['value']
+  self.assertEqual(cancel['message'], 'Payment agreement not found.')
+  self.assertEqual(cancel['error_code'], 'PAM_SB_PAG_NOT_FOUND_ERROR')
