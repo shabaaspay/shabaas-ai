@@ -282,8 +282,8 @@
                       "not_found": {
                         "summary": "Agreement id not found",
                         "value": {
-                          "message": "MONOOVA-monoova.PAM_SB_PAG_NOT_FOUND_ERROR",
-                          "error_code": "GN-0000",
+                          "message": "Payment agreement not found.",
+                          "error_code": "PAM_SB_PAG_NOT_FOUND_ERROR",
                           "data": {
                             "response_time": "2026-04-28T12:00:00.000Z"
                           }
@@ -775,8 +775,8 @@
                     "examples": {
                       "agreement_missing": {
                         "value": {
-                          "message": "MONOOVA-monoova.PAM_SB_PAG_NOT_FOUND_ERROR",
-                          "error_code": "GN-0000",
+                          "message": "Payment agreement not found.",
+                          "error_code": "PAM_SB_PAG_NOT_FOUND_ERROR",
                           "data": {
                             "response_time": "2026-04-10T12:00:00.000Z"
                           }
@@ -807,8 +807,8 @@
                       "agreement_inactive": {
                         "summary": "Agreement exists but is not active",
                         "value": {
-                          "message": "MONOOVA-monoova.PAS_AGREEMENT_STATUS_INACTIVE",
-                          "error_code": "GN-0000",
+                          "message": "Agreement status must be active.",
+                          "error_code": "PAS_AGREEMENT_STATUS_INACTIVE",
                           "data": {
                             "response_time": "2026-04-10T12:00:00.000Z"
                           }
@@ -817,8 +817,8 @@
                       "cooldown": {
                         "summary": "Too soon vs recent initiation (example code)",
                         "value": {
-                          "message": "MONOOVA-monoova.R804",
-                          "error_code": "GN-0000",
+                          "message": "Multiple payments were attempted from the same source account. Please wait until the cooldown period has expired before retrying.",
+                          "error_code": "R804",
                           "data": {
                             "response_time": "2026-04-10T12:00:00.000Z"
                           }
@@ -827,18 +827,18 @@
                       "amount_limit": {
                         "summary": "Amount exceeds agreement or per-tx cap (example)",
                         "value": {
-                          "message": "MONOOVA-monoova.R101",
-                          "error_code": "GN-0000",
+                          "message": "Transaction amount has been exceeded",
+                          "error_code": "R101",
                           "data": {
                             "response_time": "2026-04-10T12:00:00.000Z"
                           }
                         }
                       },
-                      "monoova_failed": {
+                      "payment_failed": {
                         "summary": "Initiation failed at scheme (representative)",
                         "value": {
-                          "message": "MONOOVA-monoova.R803",
-                          "error_code": "GN-0000",
+                          "message": "Failed to initiate payment.",
+                          "error_code": "R803",
                           "data": {
                             "response_time": "2026-04-10T12:00:00.000Z"
                           }
@@ -1550,8 +1550,8 @@
                       "provider_error": {
                         "summary": "Upstream provider error",
                         "value": {
-                          "message": "MONOOVA-monoova.PAM_NPP_GATEWAY_ERROR",
-                          "error_code": "GN-0000",
+                          "message": "Error returned from NPP gateway",
+                          "error_code": "PAM_NPP_GATEWAY_ERROR",
                           "data": {
                             "response_time": "2026-04-28T13:15:00.000Z"
                           }
@@ -2199,8 +2199,8 @@
                       "agreement_context_not_found": {
                         "summary": "Referenced entity not found",
                         "value": {
-                          "message": "MONOOVA-monoova.PAM_SB_PAG_NOT_FOUND_ERROR",
-                          "error_code": "GN-0000",
+                          "message": "Payment agreement not found.",
+                          "error_code": "PAM_SB_PAG_NOT_FOUND_ERROR",
                           "data": {
                             "response_time": "2026-04-28T12:00:00.000Z"
                           }
@@ -2265,7 +2265,7 @@
                           }
                         }
                       },
-                      "monoova_payee": {
+                      "agreement_missing": {
                         "summary": "Payee cannot receive NPP (example)",
                         "value": {
                           "message": "Payee account cannot receive NPP Payments",
@@ -2834,8 +2834,8 @@
                       "not_found": {
                         "summary": "Agreement id not found",
                         "value": {
-                          "message": "MONOOVA-monoova.PAM_SB_PAG_NOT_FOUND_ERROR",
-                          "error_code": "GN-0000",
+                          "message": "Payment agreement not found.",
+                          "error_code": "PAM_SB_PAG_NOT_FOUND_ERROR",
                           "data": {
                             "response_time": "2026-04-28T12:00:00.000Z"
                           }
@@ -3892,7 +3892,7 @@
               "Payment Agreement"
             ],
             "summary": "Resend Agreement",
-            "description": "Re-issue an agreement authorization request using agreement id or phone number.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| GN-0000 | 422 | Missing or empty `payment_agreement` (Rails) | Send JSON `{\"payment_agreement\":{\"id\":\"...\"}}` or `{\"payment_agreement\":{\"phone_number\":\"...\"}}`. |\n| PA-0001 | 422 | Maximum resend attempts in the rolling window | Wait (e.g. 24h) before calling resend again. |\n| GN-0000 | 404 | No user for `phone_number` (phone path) | Verify `phone_number` format and user exists. |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Agreement `id` not found or not owned by merchant | Verify `id` and merchant. |\n| (Monoova `PAM_*`) | 400 | Upstream rejected payer/payee payload on resend | Fix payer bank/PayID data; see create-agreement payer fields. |\n| PAM_UNEXPECTED_ERROR | 500 | Unexpected resend processing error | Retry later; contact support if repeated. |\n",
+            "description": "Re-issue an agreement authorization request using agreement id or phone number.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| GN-0000 | 422 | Missing or empty `payment_agreement` (Rails) | Send JSON `{\"payment_agreement\":{\"id\":\"...\"}}` or `{\"payment_agreement\":{\"phone_number\":\"...\"}}`. |\n| PA-0001 | 422 | Maximum resend attempts in the rolling window | Wait (e.g. 24h) before calling resend again. |\n| GN-0000 | 404 | No user for `phone_number` (phone path) | Verify `phone_number` format and user exists. |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Agreement `id` not found or not owned by merchant | Verify `id` and merchant. |\n| `PAM_*` | 400 | Upstream rejected payer/payee payload on resend | Fix payer bank/PayID data; see create-agreement payer fields. |\n| PAM_UNEXPECTED_ERROR | 500 | Unexpected resend processing error | Retry later; contact support if repeated. |\n",
             "requestBody": {
               "required": true,
               "content": {
@@ -5435,7 +5435,7 @@
             ],
             "summary": "Bookkeeper API",
             "operationId": "bookkeeperInitiatePayment",
-            "description": "**Bookkeeper API** \u2014 PayTo payout with optional split retain on the business ledger.\n\n**HTTP:** `POST /api/public/payment_initiation`\n\nWhen `split_percentage_fee` is set (for example `20` or `\"20%\"`):\n- For amount `$100`, **`$80` is paid out** immediately (to `destination` when provided,\n  otherwise the merchant payout account)\n- **`$20` remains on the business ledger** and is transferred end of day\n\n`split_percentage_fee` and `destination` are both optional.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n| GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `\"20%\"`). |\n",
+            "description": "**Bookkeeper API** \u2014 PayTo payout with optional split retain on the business ledger.\n\n**HTTP:** `POST /api/public/payment_initiation`\n\nSend either `split_percentage_fee` or `split_fixed_fee_amount`, not both.\n\nWhen `split_percentage_fee` is set (for example `20` or `\"20%\"`):\n- For amount `$100`, **`$20` remains on the business ledger** and is transferred end of day\n- **`$80` is the destination share**\n\nWhen `split_fixed_fee_amount` is set (for example `15` or `\"15.50\"`):\n- For amount `$100` and `15`, **`$15` remains on the business ledger** and is transferred end of day\n- **`$85` is the destination share**\n- The amount must be greater than 0, less than the sale amount, and have up to 2 decimal places\n\nDestination payout timing uses `destination.batch_payment`:\n- `true` holds the destination share and pays it in the end-of-day batch\n- `false` pays the destination share instantly\n- omitted: a standard merchant holds for end-of-day batch; an eligible legacy merchant stays instant\nA merchant without batch entitlement must send `false`. Omitting the flag, or sending `true`, returns `422`.\n\nDestination identity:\n- Standard merchants send an approved `beneficiary_id` only\n- Eligible legacy merchants may send BSB and account number instead\n- Do not send `beneficiary_id` together with BSB or account number\nAn unapproved, missing, other-merchant, or terminated seller is rejected.\n\nSplit fields and `destination` are optional on a first settlement.\n\nA failed destination payout is retried with the received payment id, not the PayID address and not the failed settlement id:\n\n```json\n{\n  \"payment_initiation\": {\n    \"payment_initiation_id\": \"PYIDN01184126905\",\n    \"recover\": true\n  }\n}\n```\n\n`recover` is optional. Leave it out and the existing PayID or payment-agreement request settles the first unpaid payment as it does today. `amount`, `split_percentage_fee`, `split_fixed_fee_amount`, `notes`, `destination`, and `batch_payment` are not accepted when `recover` is true. The saved split and destination on that payment are reused. A retry creates a new settlement id. The failed settlement id stays failed.\n\n### Error Codes\n| Code | Status | Reason | What to do |\n| ---- | ------ | ------ | ---------- |\n| PAM_SB_PAG_NOT_FOUND_ERROR | 404 | Payment agreement not found | Verify `payment_agreement_id` and merchant ownership. |\n| PAS_AGREEMENT_STATUS_INACTIVE | 422 | Agreement is not active | Activate agreement before initiating payment. |\n| R804 | 422 | Duplicate/too-soon payment initiation detected | Wait for cooldown window and retry once eligible. |\n| R101 | 422 | Amount exceeds per-transaction/agreement limit | Reduce `amount` to allowed limit. |\n| R103 | 422 | Destination payout not allowed for merchant settings | Enable eligible payout settings or remove destination. |\n| R803 | 422 | Upstream initiation failed | Retry; if persistent, contact support with request metadata. |\n| CREDITS_EXHAUSTED | 402 | Developer credits exhausted | Top up developer credits and retry. |\n| GN-0000 | 422 | Invalid `split_percentage_fee` | Use a number greater than 0 and less than 100 (e.g. `20` or `\"20%\"`). |\n| \u2014 | 422 | Invalid `split_fixed_fee_amount` | Use a dollar amount greater than 0, less than the sale amount, with up to 2 decimals. |\n| \u2014 | 422 | Both `split_percentage_fee` and `split_fixed_fee_amount` were sent | Send only one split field. |\n| \u2014 | 422 | `batch_payment` is true or omitted but batch payout is not allowed | Contact ShaBaas Pay to enable destination batch payout, or send `false`. |\n| \u2014 | 422 | Destination is missing an approved `beneficiary_id` | Send `beneficiary_id` for an approved seller. Eligible legacy merchants may send BSB and account number. |\n| \u2014 | 422 | Destination is not an object | Send `destination` as an object with `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |\n| \u2014 | 422 | `batch_payment` is true without destination identity | Send an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant. |\n| \u2014 | 422 | `beneficiary_id` was sent with BSB or account number | Send either `beneficiary_id` or BSB and account number, not both. |\n| \u2014 | 422 | Seller is not approved, not found, or belongs to another merchant | Use an approved seller id for this merchant. |\n| \u2014 | 422 | Seller is terminated | Payment cannot proceed to that seller. |\n| \u2014 | 409 | No recovery is pending | Send `recover: true` only for a payment whose destination payout failed. |\n| \u2014 | 409 | Payment already settled, in progress, or outcome unknown | Do not send another payout. Wait, or contact support when the outcome is unknown. |\n| \u2014 | 409 | Seller is terminated at payout time | Make the seller active again, then retry the unpaid payout. |\n| \u2014 | 422 | `amount`, split fields, `notes`, `destination`, or `batch_payment` was sent with `recover: true` | Retry with only `payment_initiation_id` and `recover: true`. |\n",
             "requestBody": {
               "required": true,
               "content": {
@@ -5445,7 +5445,7 @@
                   },
                   "examples": {
                     "with_split": {
-                      "summary": "Bookkeeper with 20% ledger retain",
+                      "summary": "Percentage split with instant destination payout",
                       "value": {
                         "payment_initiation": {
                           "payment_agreement_id": "3652PA20260408123221550",
@@ -5454,8 +5454,37 @@
                           "split_percentage_fee": 20
                         },
                         "destination": {
-                          "bsb": "802985",
-                          "account_number": "516610025"
+                          "beneficiary_id": "BEN12AB34CD",
+                          "batch_payment": false
+                        }
+                      }
+                    },
+                    "with_batch_payment": {
+                      "summary": "Percentage split held for end-of-day batch",
+                      "value": {
+                        "payment_initiation": {
+                          "payment_agreement_id": "3652PA20260408123221550",
+                          "amount": 100,
+                          "notes": "Bookkeeper payout",
+                          "split_percentage_fee": 20
+                        },
+                        "destination": {
+                          "beneficiary_id": "BEN12AB34CD",
+                          "batch_payment": true
+                        }
+                      }
+                    },
+                    "omitted_batch_payment": {
+                      "summary": "Standard merchant omits batch_payment and holds for EOD",
+                      "value": {
+                        "payment_initiation": {
+                          "payment_agreement_id": "3652PA20260408123221550",
+                          "amount": 100,
+                          "notes": "Bookkeeper payout",
+                          "split_percentage_fee": 20
+                        },
+                        "destination": {
+                          "beneficiary_id": "BEN12AB34CD"
                         }
                       }
                     },
@@ -5466,6 +5495,51 @@
                           "payment_agreement_id": "3652PA20260408123221550",
                           "amount": 100,
                           "split_percentage_fee": 20
+                        }
+                      }
+                    },
+                    "with_fixed_split": {
+                      "summary": "Fixed split with instant destination payout",
+                      "value": {
+                        "payment_initiation": {
+                          "payment_agreement_id": "3652PA20260408123221550",
+                          "amount": 100,
+                          "notes": "Bookkeeper payout",
+                          "split_fixed_fee_amount": 15
+                        },
+                        "destination": {
+                          "beneficiary_id": "BEN12AB34CD",
+                          "batch_payment": false
+                        }
+                      }
+                    },
+                    "with_fixed_batch_payment": {
+                      "summary": "Fixed split held for end-of-day batch",
+                      "value": {
+                        "payment_initiation": {
+                          "payment_agreement_id": "3652PA20260408123221550",
+                          "amount": 100,
+                          "notes": "Bookkeeper payout",
+                          "split_fixed_fee_amount": 15
+                        },
+                        "destination": {
+                          "beneficiary_id": "BEN12AB34CD",
+                          "batch_payment": true
+                        }
+                      }
+                    },
+                    "legacy_bank_destination": {
+                      "summary": "Eligible legacy merchant pays BSB and account instantly when batch_payment is omitted",
+                      "value": {
+                        "payment_initiation": {
+                          "payment_agreement_id": "3652PA20260408123221550",
+                          "amount": 100,
+                          "notes": "Bookkeeper payout",
+                          "split_percentage_fee": 20
+                        },
+                        "destination": {
+                          "bsb": "802985",
+                          "account_number": "516610025"
                         }
                       }
                     },
@@ -5501,6 +5575,10 @@
                             "status": "accp",
                             "transfer": null,
                             "split_percentage_fee": 20,
+                            "split_fixed_fee_amount": null,
+                            "batch_payment": false,
+                            "hold_destination": false,
+                            "destination_payout_status": "instant_paid",
                             "created_at": "2026-04-28T13:45:00.000Z"
                           }
                         }
@@ -5514,7 +5592,10 @@
                             "settled": true,
                             "status": "acsc",
                             "transfer": "transferred",
-                            "created_at": "2026-04-28T13:45:00.000Z"
+                            "split_percentage_fee": 20,
+                            "settlement_id": "SETTLEMENT46871715200999",
+                            "settlement_status": "Completed",
+                            "created_at": "2026-11-07T04:19:55.000Z"
                           }
                         }
                       }
@@ -5543,7 +5624,7 @@
                 }
               },
               "404": {
-                "description": "Referenced payment agreement was not found for this merchant.",
+                "description": "Referenced payment agreement or PayID payment was not found for this merchant.",
                 "content": {
                   "application/json": {
                     "schema": {
@@ -5553,7 +5634,7 @@
                 }
               },
               "409": {
-                "description": "Settlement conflict (already settled, in progress, outcome unknown, or no recovery pending).",
+                "description": "The payment cannot be settled or retried. No payout is created.",
                 "content": {
                   "application/json": {
                     "schema": {
@@ -5571,11 +5652,31 @@
                 }
               },
               "422": {
-                "description": "Validation or business rule failure.",
+                "description": "Validation or business rule failure. A retry that includes amount, split, notes, or destination is rejected and no payout is created.",
                 "content": {
                   "application/json": {
                     "schema": {
                       "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    "examples": {
+                      "batch_disabled": {
+                        "summary": "Batch-disabled merchant omitted batch_payment",
+                        "value": {
+                          "message": "You are not allowed for batch payment processing. Contact ShaBaas Pay for this."
+                        }
+                      },
+                      "mixed_identity": {
+                        "summary": "beneficiary_id sent with BSB and account number",
+                        "value": {
+                          "message": "Send either beneficiary_id or BSB and account number, not both"
+                        }
+                      },
+                      "both_splits": {
+                        "summary": "Percentage and fixed split sent together",
+                        "value": {
+                          "message": "Send either split_percentage_fee or split_fixed_fee_amount, not both"
+                        }
+                      }
                     }
                   }
                 }
@@ -5588,7 +5689,7 @@
         "schemas": {
           "CreateBookkeeperPaymentBody": {
             "type": "object",
-            "description": "Bookkeeper request body for `POST /api/public/payment_initiation`.\nSend `split_percentage_fee` inside `payment_initiation` to retain a share on the ledger for EOD.\n",
+            "description": "Bookkeeper request body for `POST /api/public/payment_initiation`.\nSend `split_percentage_fee` or `split_fixed_fee_amount` inside `payment_initiation` to retain a share on the ledger for EOD. Do not send both.\nDestination identity is an approved `beneficiary_id`, or BSB and account number for an eligible legacy merchant.\n`destination.batch_payment: true` holds for EOD batch. Send `false` to pay instantly.\nIf the flag is omitted, a standard merchant holds for EOD batch and an eligible legacy merchant stays instant.\nDo not send `destination` when `payment_initiation` is a `payment_initiation_id` retry.\n",
             "required": [
               "payment_initiation"
             ],
@@ -5597,7 +5698,7 @@
                 "$ref": "#/components/schemas/CreateBookkeeperPaymentInitiationRequest"
               },
               "destination": {
-                "$ref": "#/components/schemas/DestinationAccount"
+                "$ref": "#/components/schemas/BookkeeperDestinationAccount"
               }
             }
           },
@@ -5644,9 +5745,27 @@
                         "type": "string"
                       }
                     ],
-                    "description": "Optional retain percentage (e.g. `20` or `\"20%\"`).\nMust be greater than 0 and less than 100 when provided.\nFor `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.\n",
+                    "description": "Optional retain percentage (e.g. `20` or `\"20%\"`).\nMust be greater than 0 and less than 100 when provided.\nFor `$100` with `20`, `$20` stays on the business ledger for EOD and `$80` is the destination share.\n",
                     "example": 20
+                  },
+                  "split_fixed_fee_amount": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Optional retain dollar amount. Use either this or `split_percentage_fee`, not both.\nMust be greater than 0 and less than the sale amount, with up to 2 decimal places.\nFor `$100` with `15`, `$15` stays on the business ledger for EOD and `$85` is the destination share.\n",
+                    "example": 15
                   }
+                },
+                "not": {
+                  "required": [
+                    "split_percentage_fee",
+                    "split_fixed_fee_amount"
+                  ]
                 }
               },
               {
@@ -5689,9 +5808,27 @@
                         "type": "string"
                       }
                     ],
-                    "description": "Optional retain percentage (e.g. `20` or `\"20%\"`).\nMust be greater than 0 and less than 100 when provided.\nFor `$100` with `20`, `$80` is paid out now and `$20` stays on the business ledger for EOD.\n",
+                    "description": "Optional retain percentage (e.g. `20` or `\"20%\"`).\nMust be greater than 0 and less than 100 when provided.\nFor `$100` with `20`, `$20` stays on the business ledger for EOD and `$80` is the destination share.\n",
                     "example": 20
+                  },
+                  "split_fixed_fee_amount": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Optional retain dollar amount. Use either this or `split_percentage_fee`, not both.\nMust be greater than 0 and less than the sale amount, with up to 2 decimal places.\nFor `$100` with `15`, `$15` stays on the business ledger for EOD and `$85` is the destination share.\n",
+                    "example": 15
                   }
+                },
+                "not": {
+                  "required": [
+                    "split_percentage_fee",
+                    "split_fixed_fee_amount"
+                  ]
                 }
               },
               {
@@ -5720,25 +5857,64 @@
               }
             ]
           },
-          "DestinationAccount": {
-            "type": "object",
-            "description": "Destination payout account details used when instant payout is enabled.",
-            "properties": {
-              "bsb": {
-                "type": "string",
-                "minLength": 6,
-                "maxLength": 6,
-                "description": "Destination BSB (6 digits).",
-                "example": "123456"
+          "BookkeeperDestinationAccount": {
+            "description": "Bookkeeper destination identity. Send either an approved `beneficiary_id`,\nor BSB and account number for an eligible legacy merchant. Do not send both.\n`batch_payment: true` holds for end-of-day batch. `false` pays instantly.\nIf omitted, a standard merchant holds for end-of-day batch and an eligible\nlegacy merchant stays instant. A merchant without batch entitlement must send `false`.\n",
+            "oneOf": [
+              {
+                "title": "Approved seller",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "beneficiary_id"
+                ],
+                "properties": {
+                  "beneficiary_id": {
+                    "type": "string",
+                    "description": "Approved seller id for this merchant.\nUnapproved, missing, other-merchant, or terminated sellers are rejected.\n",
+                    "example": "BEN12AB34CD"
+                  },
+                  "batch_payment": {
+                    "type": "boolean",
+                    "description": "`true` holds the destination share for end-of-day batch.\n`false` pays the destination instantly.\nOmit only when the merchant default should apply.\n",
+                    "example": false
+                  }
+                }
               },
-              "account_number": {
-                "type": "string",
-                "minLength": 4,
-                "maxLength": 12,
-                "description": "Destination account number.",
-                "example": "12345678"
+              {
+                "title": "Eligible legacy bank account",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "bsb",
+                  "account_number"
+                ],
+                "properties": {
+                  "bsb": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 6,
+                    "description": "Destination BSB. Accepted only for an eligible legacy merchant.",
+                    "example": "123456"
+                  },
+                  "account_number": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 12,
+                    "description": "Destination account number. Accepted only for an eligible legacy merchant.",
+                    "example": "12345678"
+                  },
+                  "account_name": {
+                    "type": "string",
+                    "description": "Optional destination account name."
+                  },
+                  "batch_payment": {
+                    "type": "boolean",
+                    "description": "`true` holds the destination share for end-of-day batch.\n`false` pays the destination instantly.\nEligible legacy merchants stay instant when this flag is omitted.\n",
+                    "example": false
+                  }
+                }
               }
-            }
+            ]
           },
           "SuccessPaymentInitiationResponse": {
             "type": "object",
@@ -5839,6 +6015,33 @@
                 "nullable": true,
                 "description": "Bookkeeper retain percentage when set (greater than 0 and less than 100).\nRetained share stays on the business ledger for end-of-day transfer.\n",
                 "example": 20
+              },
+              "batch_payment": {
+                "type": "boolean",
+                "description": "Response flag. True when the destination share was held for end-of-day batch\nbecause `destination.batch_payment` was true, or omitted by a standard merchant.\n",
+                "example": false
+              },
+              "hold_destination": {
+                "type": "boolean",
+                "description": "Same value as `batch_payment`. Kept so existing unreleased callers can still read the hold flag.\n",
+                "example": false
+              },
+              "split_fixed_fee_amount": {
+                "type": "number",
+                "nullable": true,
+                "description": "Bookkeeper retain dollar amount when used instead of split_percentage_fee.",
+                "example": 15
+              },
+              "beneficiary_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "Approved seller id used for this payment, when supplied."
+              },
+              "destination_payout_status": {
+                "type": "string",
+                "nullable": true,
+                "description": "Destination payout state when hold/batch applies:\n`not_applicable`, `instant_paid`, `held`, `eod_paid`, `eod_failed`, `eod_unknown`, or `returned`.\n",
+                "example": "held"
               },
               "refund_amount": {
                 "type": "string",
