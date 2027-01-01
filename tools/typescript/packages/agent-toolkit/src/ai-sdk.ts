@@ -1,4 +1,4 @@
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { exportInputSchema } from './input-schema.js';
 import { ShabaasAgentToolkit, type ShabaasAgentToolkitOptions } from './index.js';
 
 export class ShabaasAgentToolkitAiSdk extends ShabaasAgentToolkit {
@@ -17,7 +17,7 @@ export class ShabaasAgentToolkitAiSdk extends ShabaasAgentToolkit {
     }
 
     const entries = this.getTools().map((toolDef) => {
-      const parameters = zodToJsonSchema(toolDef.inputSchema as any) as any;
+      const parameters = exportInputSchema(toolDef.inputSchema) as any;
       return [
         toolDef.name,
         toolFactory({

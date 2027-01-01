@@ -3,6 +3,14 @@ root=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('contract',root/'scripts/api_contract.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
 class ContractTests(unittest.TestCase):
  def setUp(self):self.source=json.loads((root/'restapi/operations.json').read_text())
+ def test_agreement_identifiers(self):
+  op=self.source['operations']['post_api-public-payment-agreement']
+  schema=op['components']['schemas']['CreatePaymentAgreementRequest']
+  self.assertNotIn('pay_id',schema['required'])
+  bank,payid=schema['oneOf']
+  self.assertEqual(bank,{'required':['bsb','account_number'],'properties':{'type':{'enum':['bsb']}}})
+  self.assertEqual(payid,{'required':['pay_id'],'properties':{'type':{'not':{'enum':['bsb']}}}})
+  self.assertIn('400',op['paths']['/api/public/payment_agreement']['post']['responses'])
  def test_bundle_retains_all_variants(self):
   result=mod.validate(self.source);op=result['paths']['/api/public/payment_initiation']['post']
   self.assertEqual(op['x-documentation-slug'],'createpaymentinitiation')
