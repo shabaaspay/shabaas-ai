@@ -30,8 +30,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
     "axios": "^1.20.0",
-    "zod": "^3.22.0",
-    "zod-to-json-schema": "^3.23.5"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@langchain/core": "*",

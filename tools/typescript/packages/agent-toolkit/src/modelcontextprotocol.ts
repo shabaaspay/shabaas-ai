@@ -1,6 +1,6 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { z } from 'zod';
 import { ShabaasAgentToolkit, type ShabaasAgentToolkitOptions } from './index.js';
 
 export class ShabaasMcpServer {
@@ -21,7 +21,7 @@ export class ShabaasMcpServer {
       const tools = this.toolkit.getTools().map((tool) => ({
         name: tool.name,
         description: tool.description,
-        inputSchema: zodToJsonSchema(tool.inputSchema as any)
+        inputSchema: z.toJSONSchema(tool.inputSchema as z.ZodType, { io: 'input', target: 'draft-7' })
       }));
       return { tools };
     });
