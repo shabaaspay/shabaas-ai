@@ -24,7 +24,16 @@ def bundle(source):
                 if method in target:
                     # Bookkeeper is a documented variant of the same initiation operation.
                     previous=target[method]
+                    if (method != 'post' or path != '/api/public/payment_initiation'
+                            or {slug, previous['x-documentation-slug']} != {'createpaymentinitiation', 'bookkeeperinitiatepayment'}
+                            or 'x-operation-variants' in previous):
+                        raise ValueError(f'Unexpected duplicate operation: {method} {path}')
                     primary,variant=(op,previous) if slug=='createpaymentinitiation' else (previous,op)
+                    # An agreement payment can satisfy both schemas. Keep both
+                    # complete envelopes so split destinations remain visible.
+                    media = primary['requestBody']['content']['application/json']
+                    other = variant['requestBody']['content']['application/json']
+                    media['schema'] = {'anyOf': [media['schema'], copy.deepcopy(other['schema'])]}
                     primary.setdefault('x-operation-variants',[]).append(variant)
                     target[method]=primary
                 else:target[method]=op

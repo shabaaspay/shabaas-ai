@@ -43,15 +43,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "payment_initiation"
-                ],
-                "properties": {
-                  "payment_initiation": {
-                    "$ref": "#/components/schemas/createpaymentinitiation__CreatePaymentInitiationRequest"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "payment_initiation"
+                    ],
+                    "properties": {
+                      "payment_initiation": {
+                        "$ref": "#/components/schemas/createpaymentinitiation__CreatePaymentInitiationRequest"
+                      }
+                    }
+                  },
+                  {
+                    "$ref": "#/components/schemas/bookkeeperinitiatepayment__CreateBookkeeperPaymentBody"
                   }
-                }
+                ]
               },
               "examples": {
                 "minimal": {
